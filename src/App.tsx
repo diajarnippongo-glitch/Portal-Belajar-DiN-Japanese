@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import Login from '@/pages/Login';
 import Dashboard from '@/pages/Dashboard';
@@ -11,50 +11,47 @@ import Keuangan from '@/pages/Keuangan';
 import Jadwal from '@/pages/Jadwal';
 import TagihanSaya from '@/pages/TagihanSaya';
 import BurgerMenu, { type MenuView } from '@/components/BurgerMenu';
-import type { ModuleId, QuizQuestion, ReviewPondasiId } from '@/types';
-import { modules, reviewPondasiModules, quizParts, getQuizQuestionsForPart, getReviewQuestions } from '@/data/mockData';
+import type { ModuleId, QuizQuestion, ReviewPondasiId, ProgressRecord, TimerConfig } from '@/types';
+import { REVIEW_TIMER, QUIZ_TIMERS } from '@/types';
+import { modules, reviewPondasiModules, quizParts } from '@/data/appData';
+import { fetchQuizQuestions, fetchReviewQuestions, fetchStudentProgress, saveProgress } from '@/lib/dataAccess';
 
 type View =
   | { name: 'dashboard' }
   | { name: 'menu'; view: MenuView }
   | { name: 'categoryList'; mode: 'review' | 'quiz' }
   | { name: 'partList'; mode: 'review' | 'quiz'; reviewId?: ReviewPondasiId; moduleId?: ModuleId }
-  | { name: 'quiz'; mode: 'review' | 'quiz'; reviewId?: ReviewPondasiId; moduleId?: ModuleId; partId: string; questions: QuizQuestion[] }
+  | { name: 'quiz'; mode: 'review' | 'quiz'; reviewId?: ReviewPondasiId; moduleId?: ModuleId; partId: string; questions: QuizQuestion[]; timerConfig: TimerConfig }
   | { name: 'result'; mode: 'review' | 'quiz'; reviewId?: ReviewPondasiId; moduleId?: ModuleId; partId: string; answers: Record<string, string>; questions: QuizQuestion[] };
 
-function getAllReviewPartIds(): string[] {
-  return reviewPondasiModules.flatMap((m) => m.parts.map((p) => p.id));
-}
-
-function getAllQuizPartIds(): string[] {
-  return quizParts.map((p) => p.id);
-}
-
 function AppContent() {
-  const { student } = useAuth();
+  const { student, loading } = useAuth();
   const [view, setView] = useState<View>({ name: 'dashboard' });
-  const [unlockedReviewParts, setUnlockedReviewParts] = useState<string[]>(() => {
-    const first = reviewPondasiModules[0]?.parts[0]?.id;
-    return first ? [first] : [];
-  });
-  const [unlockedQuizParts, setUnlockedQuizParts] = useState<string[]>(() => {
-    const first = quizParts[0]?.id;
-    return first ? [first] : [];
-  });
+  const [progress, setProgress] = useState<ProgressRecord[]>([]);
+
+  useEffect(() => {
+    if (student && student.role === 'student') {
+      fetchStudentProgress(student.id).then(setProgress).catch(() => {});
+    }
+  }, [student]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+        <div className="w-8 h-8 border-2 border-red-600 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   if (!student) return <Login />;
 
-  function buildQuestions(mode: 'review' | 'quiz', reviewId: ReviewPondasiId | undefined, moduleId: ModuleId | undefined, partId: string): QuizQuestion[] {
-    if (mode === 'review' && reviewId) {
-      return getReviewQuestions(reviewId, partId);
-    }
-    if (mode === 'quiz' && moduleId) {
-      return getQuizQuestionsForPart(moduleId, partId);
-    }
-    return [];
+  function getTimerConfig(mode: 'review' | 'quiz', moduleId?: ModuleId): TimerConfig {
+    if (mode === 'review') return REVIEW_TIMER;
+    if (moduleId) return QUIZ_TIMERS[student!.classLevel][moduleId];
+    return REVIEW_TIMER;
   }
 
-  function handleFinish(
+  async function handleFinish(
     mode: 'review' | 'quiz',
     reviewId: ReviewPondasiId | undefined,
     moduleId: ModuleId | undefined,
@@ -64,28 +61,21 @@ function AppContent() {
   ) {
     const correct = questions.filter((q) => answers[q.id] === q.correctOptionId).length;
     const score = Math.round((correct / Math.max(questions.length, 1)) * 100);
-    const passingScore = 85;
+    const passed = score >= 85;
+    const categoryId = mode === 'review' ? reviewId! : moduleId!;
 
-    if (score >= passingScore) {
-      if (mode === 'review' && reviewId) {
-        setUnlockedReviewParts((prev) => {
-          if (prev.includes(partId)) return prev;
-          const mod = reviewPondasiModules.find((m) => m.id === reviewId);
-          if (!mod) return prev;
-          const idx = mod.parts.findIndex((p) => p.id === partId);
-          const next = [...prev, partId];
-          if (idx >= 0 && idx < mod.parts.length - 1) next.push(mod.parts[idx + 1].id);
-          return next;
-        });
-      } else if (mode === 'quiz') {
-        setUnlockedQuizParts((prev) => {
-          if (prev.includes(partId)) return prev;
-          const idx = quizParts.findIndex((p) => p.id === partId);
-          const next = [...prev, partId];
-          if (idx >= 0 && idx < quizParts.length - 1) next.push(quizParts[idx + 1].id);
-          return next;
-        });
-      }
+    await saveProgress({
+      mode,
+      categoryId,
+      partId,
+      score,
+      correctCount: correct,
+      totalQuestions: questions.length,
+      passed,
+    }, student?.id ?? 'unknown').catch(() => {});
+
+    if (student) {
+      fetchStudentProgress(student.id).then(setProgress).catch(() => {});
     }
   }
 
@@ -107,11 +97,20 @@ function AppContent() {
         reviewId={view.reviewId}
         moduleId={view.moduleId}
         onBack={() => setView({ name: 'categoryList', mode: view.mode })}
-        onStart={(partId) => {
-          const questions = buildQuestions(view.mode, view.reviewId, view.moduleId, partId);
-          setView({ name: 'quiz', mode: view.mode, reviewId: view.reviewId, moduleId: view.moduleId, partId, questions });
+        onStart={async (partId) => {
+          let questions: QuizQuestion[] = [];
+          if (view.mode === 'review' && view.reviewId) {
+            const partNumber = reviewPondasiModules.find((m) => m.id === view.reviewId)?.parts.findIndex((p) => p.id === partId);
+            if (partNumber !== undefined && partNumber >= 0) {
+              questions = await fetchReviewQuestions(view.reviewId, partNumber + 1);
+            }
+          } else if (view.mode === 'quiz' && view.moduleId) {
+            questions = await fetchQuizQuestions(view.moduleId);
+          }
+          const timerConfig = getTimerConfig(view.mode, view.moduleId);
+          setView({ name: 'quiz', mode: view.mode, reviewId: view.reviewId, moduleId: view.moduleId, partId, questions, timerConfig });
         }}
-        unlockedParts={view.mode === 'review' ? unlockedReviewParts : unlockedQuizParts}
+        progress={progress}
       />
     );
   }
@@ -124,6 +123,7 @@ function AppContent() {
         moduleId={view.moduleId}
         partId={view.partId}
         questions={view.questions}
+        timerConfig={view.timerConfig}
         onExit={() => setView({ name: 'partList', mode: view.mode, reviewId: view.reviewId, moduleId: view.moduleId })}
         onFinish={(answers, questions) => {
           handleFinish(view.mode, view.reviewId, view.moduleId, view.partId, answers, questions);
@@ -142,9 +142,18 @@ function AppContent() {
         partId={view.partId}
         answers={view.answers}
         questions={view.questions}
-        onRetry={() => {
-          const questions = buildQuestions(view.mode, view.reviewId, view.moduleId, view.partId);
-          setView({ name: 'quiz', mode: view.mode, reviewId: view.reviewId, moduleId: view.moduleId, partId: view.partId, questions });
+        onRetry={async () => {
+          let questions: QuizQuestion[] = [];
+          if (view.mode === 'review' && view.reviewId) {
+            const partNumber = reviewPondasiModules.find((m) => m.id === view.reviewId)?.parts.findIndex((p) => p.id === view.partId);
+            if (partNumber !== undefined && partNumber >= 0) {
+              questions = await fetchReviewQuestions(view.reviewId, partNumber + 1);
+            }
+          } else if (view.mode === 'quiz' && view.moduleId) {
+            questions = await fetchQuizQuestions(view.moduleId);
+          }
+          const timerConfig = getTimerConfig(view.mode, view.moduleId);
+          setView({ name: 'quiz', mode: view.mode, reviewId: view.reviewId, moduleId: view.moduleId, partId: view.partId, questions, timerConfig });
         }}
         onHome={() => setView({ name: 'dashboard' })}
       />

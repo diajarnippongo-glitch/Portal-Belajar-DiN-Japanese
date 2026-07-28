@@ -6,10 +6,10 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseUrl =
   import.meta.env.VITE_SUPABASE_URL ?? 'https://hpcxauyodqmmitzzltme.supabase.co/rest/v1/';
 const supabaseAnonKey =
-  import.meta.env.VITE_SUPABASE_ANON_KEY ?? 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhwY3hhdXlvZHFtbWl0enpsdG1lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5OTM2OTMsImV4cCI6MjEwMDU2OTY5M30.-9SE7elnD70xqKv0ytBF6ti7M8c3nkQ_xwbl6bbqNxM';
+  import.meta.env.VITE_SUPABASE_ANON_KEY ?? 'sb_publishable_eF6bFvpML24sOjoK7Utv-w_R13CdjvP';
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export const isSupabaseConfigured =
   supabaseUrl !== 'https://hpcxauyodqmmitzzltme.supabase.co/rest/v1/' &&
-  supabaseAnonKey !== 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhwY3hhdXlvZHFtbWl0enpsdG1lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5OTM2OTMsImV4cCI6MjEwMDU2OTY5M30.-9SE7elnD70xqKv0ytBF6ti7M8c3nkQ_xwbl6bbqNxM';
+  supabaseAnonKey !== 'sb_publishable_eF6bFvpML24sOjoK7Utv-w_R13CdjvP';

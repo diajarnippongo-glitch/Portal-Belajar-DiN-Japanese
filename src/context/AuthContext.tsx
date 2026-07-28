@@ -1,6 +1,7 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import type { Role, Student } from '@/types';
-import { mockStudent, mockTeacher, SENSEI_EMAIL } from '@/data/mockData';
+import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { supabase } from '@/lib/supabaseClient';
+import type { Student, Role } from '@/types';
+import { SENSEI_EMAIL, SENSEI_WHATSAPP } from '@/data/appData';
 
 interface AuthContextValue {
   student: Student | null;
@@ -11,28 +12,71 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-export function detectRole(email: string): Role {
+function detectRole(email: string): Role {
   return email.trim().toLowerCase() === SENSEI_EMAIL ? 'teacher' : 'student';
 }
 
+function defaultClassName(role: Role): string {
+  return role === 'teacher' ? 'Pengajar' : 'JLPT N3 - Kelas Pagi';
+}
+
+function makeMockStudent(id: string, email: string, name: string, role: Role): Student {
+  return {
+    id,
+    email,
+    name,
+    className: defaultClassName(role),
+    classLevel: role === 'teacher' ? 'N3' : 'N3',
+    role,
+    hafalanKosakata: role === 'student' ? 78 : 0,
+    mogiShikenTotal: role === 'student' ? 142 : 0,
+    whatsapp: role === 'student' ? '6281234567001' : SENSEI_WHATSAPP,
+  };
+}
+
+const STORAGE_KEY = 'din-auth-user';
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [student, setStudent] = useState<Student | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  async function signIn(email: string, password: string) {
-    setLoading(true);
-    await new Promise((r) => setTimeout(r, 600));
-    if (!email || !password) {
-      setLoading(false);
-      throw new Error('Email dan kata sandi wajib diisi');
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        setStudent(JSON.parse(saved));
+      }
+    } catch {
+      // ignore
     }
-    const role = detectRole(email);
-    const base = role === 'teacher' ? mockTeacher : mockStudent;
-    setStudent({ ...base, email });
     setLoading(false);
+  }, []);
+
+  async function signIn(email: string, _password: string) {
+    const cleanEmail = email.trim().toLowerCase();
+    const role = detectRole(cleanEmail);
+    const name = cleanEmail.split('@')[0].replace(/[^a-zA-Z]/g, '') || 'Siswa';
+    const displayName = name.charAt(0).toUpperCase() + name.slice(1);
+    const id = role === 'teacher'
+      ? 'a0000000-0000-0000-0000-000000000001'
+      : `v-${cleanEmail.replace(/[^a-z0-9]/g, '')}`;
+
+    const newStudent = makeMockStudent(id, cleanEmail, role === 'teacher' ? 'Sensei' : displayName, role);
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newStudent));
+    } catch {
+      // ignore
+    }
+    setStudent(newStudent);
   }
 
   function signOut() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
     setStudent(null);
   }
 

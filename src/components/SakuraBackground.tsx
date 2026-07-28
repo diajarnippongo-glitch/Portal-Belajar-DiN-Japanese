@@ -40,9 +40,9 @@ export default function SakuraBackground() {
           <svg width={p.size} height={p.size} viewBox="0 0 20 20" fill="none">
             <path
               d="M10 2C11.5 5 14 6 17 6.5C14 7.5 12 9.5 11.5 12.5C10 10 7.5 9 5 9.5C7 7 8.5 5 10 2Z"
-              fill="#fbcfe8"
+              fill="#fda4af"
             />
-            <circle cx="10" cy="10" r="1.2" fill="#f9a8d4" />
+            <circle cx="10" cy="10" r="1.2" fill="#fb7185" />
           </svg>
         </div>
       ))}

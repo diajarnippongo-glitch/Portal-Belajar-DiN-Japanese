@@ -6,7 +6,7 @@ export type ReviewPondasiId = 'partikel' | 'kata-kerja' | 'kosakata' | 'bunpou-r
 export const quizAxes = ['Moji', 'Goi', 'Bunpou', 'Dokkai', 'Choukai'] as const;
 export type QuizAxis = (typeof quizAxes)[number];
 
-export const reviewPondasiAxes = ['Partikel', 'Perubahan Kata Kerja', 'Pengelompokkan Kosakata', 'Bunpou Review', 'Kaiwa Hyougen'] as const;
+export const reviewPondasiAxes = ['Partikel', 'Perubahan', 'Pengelompokkan', 'Tata Bahasa', 'Percakapan'] as const;
 export type ReviewPondasiAxis = (typeof reviewPondasiAxes)[number];
 
 export interface QuizOption {
@@ -20,6 +20,7 @@ export interface QuizQuestion {
   options: QuizOption[];
   correctOptionId: string;
   audioUrl?: string;
+  mondaiId?: string;
 }
 
 export interface MondaiConfig {
@@ -62,21 +63,76 @@ export interface ReviewPondasiModule {
   parts: ReviewPartConfig[];
 }
 
-export interface ModuleProgress {
-  moduleId: ModuleId;
-  partId?: string;
-  label: string;
-  completed: number;
-  total: number;
-  accuracy: number;
-  lastScore?: number;
-  passed?: boolean;
-}
-
 export interface Student {
   id: string;
   name: string;
   email: string;
   className: string;
+  classLevel: 'N3' | 'N4';
   role: Role;
+  hafalanKosakata: number;
+  mogiShikenTotal: number;
+  whatsapp?: string;
 }
+
+export interface ProgressRecord {
+  id: string;
+  userId?: string;
+  mode: 'review' | 'quiz';
+  categoryId: string;
+  partId: string;
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  passed: boolean;
+  completedAt: string;
+}
+
+export interface BillingRecord {
+  id: string;
+  studentId: string;
+  studentName: string;
+  classLevel: 'N3' | 'N4';
+  className: string | null;
+  period: string;
+  amount: number;
+  status: 'lunas' | 'belum';
+  whatsapp: string | null;
+}
+
+export interface ScheduleSession {
+  id: string;
+  month: string;
+  dayName: string;
+  dateNumber: number;
+  time: string;
+  subject: string;
+  driveLink: string | null;
+}
+
+export interface TimerConfig {
+  durationSeconds: number;
+  label: string;
+}
+
+export const REVIEW_TIMER: TimerConfig = {
+  durationSeconds: 7 * 60,
+  label: '7 menit',
+};
+
+export const QUIZ_TIMERS: Record<'N3' | 'N4', Record<ModuleId, TimerConfig>> = {
+  N4: {
+    moji: { durationSeconds: 10 * 60, label: '10 menit' },
+    goi: { durationSeconds: 20 * 60, label: '20 menit' },
+    bunpou: { durationSeconds: 20 * 60, label: '20 menit' },
+    dokkai: { durationSeconds: 40 * 60, label: '40 menit' },
+    choukai: { durationSeconds: 40 * 60, label: '40 menit' },
+  },
+  N3: {
+    moji: { durationSeconds: 10 * 60, label: '10 menit' },
+    goi: { durationSeconds: 25 * 60, label: '25 menit' },
+    bunpou: { durationSeconds: 25 * 60, label: '25 menit' },
+    dokkai: { durationSeconds: 45 * 60, label: '45 menit' },
+    choukai: { durationSeconds: 40 * 60, label: '40 menit' },
+  },
+};
