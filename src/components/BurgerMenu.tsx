@@ -1,6 +1,7 @@
-import { X, Home, BarChart3, Wallet, CalendarDays, MessageCircle, BookOpen } from 'lucide-react';
+import { X, Home, BarChart3, Wallet, CalendarDays, MessageCircle } from 'lucide-react';
 import type { Role } from '@/types';
 import { SENSEI_WHATSAPP, APP_NAME } from '@/data/appData';
+import Logo from '@/components/Logo';
 
 export type MenuView = 'dashboard' | 'data-progres' | 'keuangan' | 'jadwal' | 'tagihan-saya';
 
@@ -39,9 +40,7 @@ export default function BurgerMenu({ open, onClose, onNavigate, current, role }:
       <aside className={`fixed top-0 left-0 z-50 h-full w-72 bg-slate-900 border-r border-slate-800 shadow-2xl shadow-black/50 transition-transform duration-300 ease-out flex flex-col ${open ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-red-500 flex items-center justify-center">
-              <BookOpen className="w-5 h-5 text-white" />
-            </div>
+            <Logo size={36} />
             <div>
               <p className="font-bold text-white text-sm leading-tight">{role === 'teacher' ? 'Menu Sensei' : 'Menu Siswa'}</p>
               <p className="text-xs text-slate-400">{role === 'teacher' ? 'Panel Pengajar' : 'Panel Siswa'}</p>

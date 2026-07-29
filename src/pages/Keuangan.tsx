@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ArrowLeft, Wallet, MessageCircle, CheckCircle2, XCircle } from 'lucide-react';
-import { fetchAllBilling } from '@/lib/dataAccess';
+import { fetchAllBilling, subscribeToTable } from '@/lib/dataAccess';
 import type { BillingRecord } from '@/types';
 
 interface KeuanganProps {
@@ -13,7 +13,12 @@ export default function Keuangan({ onBack }: KeuanganProps) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchAllBilling().then(setBilling).catch(() => {}).finally(() => setLoading(false));
+    function load() {
+      fetchAllBilling().then(setBilling).catch(() => {}).finally(() => setLoading(false));
+    }
+    load();
+    const unsub = subscribeToTable('billing', load);
+    return () => { unsub(); };
   }, []);
 
   const records = billing.filter((b) => b.classLevel === activeClass);

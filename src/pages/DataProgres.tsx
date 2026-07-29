@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ArrowLeft, GraduationCap, ChevronDown, ChevronUp, CheckCircle2, XCircle, Lock } from 'lucide-react';
-import { fetchAllProfiles, fetchAllProgress } from '@/lib/dataAccess';
+import { fetchAllProfiles, fetchAllProgress, subscribeToTable } from '@/lib/dataAccess';
 import { mogiShikenGrade } from '@/data/appData';
 import type { Student, ProgressRecord } from '@/types';
 
@@ -32,10 +32,16 @@ export default function DataProgres({ onBack }: DataProgresProps) {
   const [expanded, setExpanded] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([fetchAllProfiles(), fetchAllProgress()])
-      .then(([p, prog]) => { setProfiles(p); setProgress(prog); })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    function load() {
+      Promise.all([fetchAllProfiles(), fetchAllProgress()])
+        .then(([p, prog]) => { setProfiles(p); setProgress(prog); })
+        .catch(() => {})
+        .finally(() => setLoading(false));
+    }
+    load();
+    const unsubProfiles = subscribeToTable('profiles', load);
+    const unsubProgress = subscribeToTable('student_progress', load);
+    return () => { unsubProfiles(); unsubProgress(); };
   }, []);
 
   const students = profiles.filter((s) => s.classLevel === activeClass && s.role === 'student');

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
-  LogOut, ChevronRight, TrendingUp, Target, BookOpen, Award,
+  LogOut, ChevronRight, TrendingUp, Target, Award,
   Menu, Sparkles, Brain, BarChart3,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -15,6 +15,7 @@ import BurgerMenu, { type MenuView } from '@/components/BurgerMenu';
 import SakuraBackground from '@/components/SakuraBackground';
 import RadarChart from '@/components/RadarChart';
 import StudentDetailModal from '@/components/StudentDetailModal';
+import Logo from '@/components/Logo';
 
 interface DashboardProps {
   onOpenReview: () => void;
@@ -65,9 +66,7 @@ function Header({ onMenu, onHome, onSignOut }: { onMenu: () => void; onHome: () 
             <Menu className="w-5 h-5" />
           </button>
           <button onClick={onHome} className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-red-500 flex items-center justify-center group-hover:scale-105 transition">
-              <BookOpen className="w-5 h-5 text-white" />
-            </div>
+            <Logo size={40} className="group-hover:scale-105 transition" />
             <div className="text-left">
               <h1 className="font-bold text-white leading-tight text-sm sm:text-base">{APP_NAME}</h1>
               <p className="text-xs text-red-400">Kuis & Pelacak Progres</p>

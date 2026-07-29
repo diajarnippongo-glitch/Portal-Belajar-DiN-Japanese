@@ -224,3 +224,17 @@ export async function fetchAllProfiles(): Promise<Student[]> {
     whatsapp: (p.whatsapp as string) ?? undefined,
   }));
 }
+
+export function subscribeToTable(
+  table: 'profiles' | 'quiz_questions' | 'review_questions' | 'student_progress' | 'billing' | 'schedule_sessions',
+  callback: () => void,
+): () => void {
+  const channel = supabase
+    .channel(`realtime-${table}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table }, () => callback())
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}

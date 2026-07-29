@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { BookOpen, Lock, Mail, Loader2, AlertCircle } from 'lucide-react';
+import { Lock, Mail, Loader2, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { APP_NAME } from '@/data/appData';
+import Logo from '@/components/Logo';
 
 export default function Login() {
   const { signIn } = useAuth();
@@ -32,8 +33,8 @@ export default function Login() {
 
       <div className="w-full max-w-md relative z-10">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-red-600 to-red-500 flex items-center justify-center shadow-xl shadow-red-900/40 mb-4">
-            <BookOpen className="w-10 h-10 text-white" />
+          <div className="mb-4">
+            <Logo size={72} />
           </div>
           <h1 className="text-2xl font-bold text-white text-center">{APP_NAME}</h1>
           <p className="text-sm text-red-400 mt-1 font-medium">Kuis & Pelacak Progres</p>
